@@ -4,5 +4,18 @@
   "createdAt": "2026-12-10T03:11:54.050Z",
   "filename": "03db48a1-778e-4fee-be2e-5e98a004e123.json",
   "geminiStarted": false,
-  "messages": []
+  "messages": [
+    {
+      "id": "1e3b5013-4ab2-43f2-8660-805df4875b43",
+      "role": "user",
+      "content": "can we create an 3d model and explain in hyperframes",
+      "status": "pending",
+      "model": "gemini-3.8-flash-high",
+      "client_type": "gemini-bridge",
+      "parent_message_id": null,
+      "created_at": "2026-12-10T03:12:24.703Z",
+      "sender": "ios",
+      "is_cancelled": false
+    }
+  ]
 }
