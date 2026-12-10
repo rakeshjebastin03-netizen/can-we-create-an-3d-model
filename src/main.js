@@ -4,6 +4,8 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+import { OBJExporter } from 'three/addons/exporters/OBJExporter.js';
 
 import { createBulletTrainSceneObjects } from './trainModel.js';
 import { createLightingRig, LIGHTING_PRESETS } from './lighting.js';
@@ -91,6 +93,7 @@ async function init() {
   } = createBulletTrainSceneObjects();
 
   scene.add(trackData.envGroup);
+  trainGroup.name = 'Shinkansen_X700S';
   scene.add(trainGroup);
 
   setLoaderProgress(82, 'Baking HDR environment & lighting rig...');
@@ -122,6 +125,7 @@ async function init() {
     lightingKey: 'golden',
     currentPreset: LIGHTING_PRESETS.golden,
     camAnim: null,
+    exporting: false,
   };
 
   function syncLightsAndEmissives() {
@@ -226,6 +230,108 @@ async function init() {
     hudPanel?.classList.toggle('collapsed');
   });
 
+  // 3D Model Export (.GLB and .OBJ)
+  const exportStatusEl = document.getElementById('export-status');
+  const exportButtons = [
+    document.getElementById('btn-download-header'),
+    document.getElementById('btn-export-glb'),
+    document.getElementById('btn-export-obj'),
+  ].filter(Boolean);
+
+  function setExportBusy(busy, message) {
+    state.exporting = busy;
+    for (const btn of exportButtons) btn.disabled = busy;
+    if (exportStatusEl && message) exportStatusEl.textContent = message;
+  }
+
+  function triggerBlobDownload(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  }
+
+  async function withCleanTrainForExport(task) {
+    const savedY = trainGroup.position.y;
+    const savedRotX = trainGroup.rotation.x;
+    const detachedNodes = [];
+
+    const detach = (obj) => {
+      if (obj?.parent) {
+        detachedNodes.push({ obj, parent: obj.parent });
+        obj.parent.remove(obj);
+      }
+    };
+
+    trainGroup.position.y = 0;
+    trainGroup.rotation.x = 0;
+    trainGroup.updateMatrixWorld(true);
+
+    for (const cone of headlightState.cones) {
+      detach(cone);
+    }
+    for (const spot of headlightState.spots) {
+      detach(spot);
+      detach(spot.target);
+    }
+
+    try {
+      return await task();
+    } finally {
+      for (const { obj, parent } of detachedNodes) {
+        parent.add(obj);
+      }
+      trainGroup.position.y = savedY;
+      trainGroup.rotation.x = savedRotX;
+      syncLightsAndEmissives();
+    }
+  }
+
+  async function exportModel(format) {
+    if (state.exporting) return;
+    const label = format.toUpperCase();
+    setExportBusy(true, `Generating .${label} package...`);
+    // Yield a frame so UI disables and status text paints
+    await new Promise((r) => requestAnimationFrame(r));
+
+    try {
+      let blob;
+      let filename;
+      if (format === 'glb') {
+        const exporter = new GLTFExporter();
+        const arrayBuffer = await withCleanTrainForExport(() =>
+          exporter.parseAsync(trainGroup, { binary: true, onlyVisible: true })
+        );
+        blob = new Blob([arrayBuffer], { type: 'model/gltf-binary' });
+        filename = 'shinkansen-x700s.glb';
+      } else {
+        const exporter = new OBJExporter();
+        const objText = await withCleanTrainForExport(() => exporter.parse(trainGroup));
+        blob = new Blob([objText], { type: 'text/plain;charset=utf-8' });
+        filename = 'shinkansen-x700s.obj';
+      }
+
+      triggerBlobDownload(blob, filename);
+      const sizeMb = (blob.size / (1024 * 1024)).toFixed(2);
+      setExportBusy(false, `Downloaded ${filename} (${sizeMb} MB)`);
+    } catch (err) {
+      console.error(`Failed to export ${label}:`, err);
+      setExportBusy(false, `Export failed: ${err?.message || 'Unknown error'}`);
+    }
+  }
+
+  document.getElementById('btn-download-header')?.addEventListener('click', () => exportModel('glb'));
+  document.getElementById('btn-export-glb')?.addEventListener('click', () => exportModel('glb'));
+  document.getElementById('btn-export-obj')?.addEventListener('click', () => exportModel('obj'));
+
+  if (new URLSearchParams(window.location.search).get('download') === 'glb') {
+    setTimeout(() => exportModel('glb'), 400);
+  }
+
   // Keyboard shortcuts
   const camKeys = ['hero', 'nose', 'side', 'roof', 'bogie', 'cockpit'];
   window.addEventListener('keydown', (e) => {
@@ -324,10 +430,12 @@ async function init() {
       }
 
       // Subtle high-speed suspension micro-oscillation
-      const speedRatio = state.speedKmh / 360;
-      trainGroup.position.y = Math.sin(elapsed * 16) * 0.0028 * speedRatio;
-      trainGroup.rotation.x = Math.sin(elapsed * 7.5) * 0.0012 * speedRatio;
-    } else {
+      if (!state.exporting) {
+        const speedRatio = state.speedKmh / 360;
+        trainGroup.position.y = Math.sin(elapsed * 16) * 0.0028 * speedRatio;
+        trainGroup.rotation.x = Math.sin(elapsed * 7.5) * 0.0012 * speedRatio;
+      }
+    } else if (!state.exporting) {
       trainGroup.position.y = 0;
       trainGroup.rotation.x = 0;
     }
