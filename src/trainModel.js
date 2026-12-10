@@ -489,35 +489,41 @@ function addPassengerDoors(parent, xPositions, materials) {
  * Adds aerodynamic recessed LED matrix headlights + DRL blades + SpotLights + volumetric light cones.
  */
 function addHeadlightsAndCockpit(leadGroup, materials, headlightState) {
-  // Cockpit interior visible beneath curved glass canopy
-  const dash = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.25, 1.35), materials.carbonDark);
-  dash.position.set(11.35, 2.52, 0);
-  dash.rotation.z = -0.25;
+  // Cockpit interior visible beneath curved glass canopy (t ~ 0.24..0.29)
+  const dash = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.14, 1.05), materials.carbonDark);
+  dash.position.set(11.2, 3.04, 0);
+  dash.rotation.z = -0.22;
   leadGroup.add(dash);
 
   const hudScreen = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.55, 0.16),
-    new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.78, side: THREE.DoubleSide })
+    new THREE.PlaneGeometry(0.48, 0.13),
+    new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85, side: THREE.DoubleSide })
   );
-  hudScreen.position.set(11.62, 2.74, 0);
+  hudScreen.position.set(11.42, 3.16, 0);
   hudScreen.rotation.y = Math.PI * 0.5;
-  hudScreen.rotation.x = 0.22;
+  hudScreen.rotation.x = 0.24;
   leadGroup.add(hudScreen);
 
-  // Twin windshield wipers
-  for (const zOff of [-0.28, 0.28]) {
-    const wiper = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.02, 0.022), materials.carbonDark);
-    wiper.position.set(11.82, 2.86, zOff);
-    wiper.rotation.z = -0.38;
+  // Twin windshield wipers flush on outer canopy curve
+  const wiperPt = evaluateOuterNose(0.30, 0.92);
+  for (const zOff of [-0.26, 0.26]) {
+    const wiper = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.018, 0.022), materials.carbonDark);
+    wiper.position.set(8.5 + 0.30 * 11, wiperPt.y + 0.018, zOff);
+    wiper.rotation.z = -0.34;
     leadGroup.add(wiper);
   }
 
-  // Left and Right recessed LED headlight clusters along the sculpted fenders (x ~ 14.3..15.2)
-  const podBaseGeo = new THREE.BoxGeometry(0.95, 0.16, 0.32);
-  const projectorGeo = new THREE.CylinderGeometry(0.042, 0.042, 0.05, 16);
+  // Left and Right recessed LED headlight clusters anchored directly to the sculpted fender ridge
+  const hlT = 0.56;
+  const hlS = 0.72;
+  const hlPos = evaluateOuterNose(hlT, hlS);
+  const hlX = 8.5 + hlT * 11.0;
+
+  const podBaseGeo = new THREE.BoxGeometry(0.95, 0.14, 0.28);
+  const projectorGeo = new THREE.CylinderGeometry(0.04, 0.04, 0.06, 16);
   projectorGeo.rotateZ(Math.PI * 0.5);
 
-  const drlGeo = new THREE.BoxGeometry(0.75, 0.025, 0.045);
+  const drlGeo = new THREE.BoxGeometry(0.78, 0.024, 0.04);
 
   // Soft additive light cone geometry for dramatic twilight/golden hour look
   const coneGeo = new THREE.ConeGeometry(1.75, 16.0, 24, 1, true);
@@ -535,9 +541,9 @@ function addHeadlightsAndCockpit(leadGroup, materials, headlightState) {
 
   for (const side of [-1, 1]) {
     const pod = new THREE.Group();
-    pod.position.set(14.65, 1.88, side * 0.86);
-    pod.rotation.z = -0.34;
-    pod.rotation.y = side * -0.22;
+    pod.position.set(hlX, hlPos.y - 0.01, side * (hlPos.z - 0.02));
+    pod.rotation.z = -0.26;
+    pod.rotation.y = side * -0.24;
 
     const housing = new THREE.Mesh(podBaseGeo, materials.carbonDark);
     pod.add(housing);
@@ -545,27 +551,27 @@ function addHeadlightsAndCockpit(leadGroup, materials, headlightState) {
     // 4 crisp LED projector dots
     for (let i = 0; i < 4; i++) {
       const led = new THREE.Mesh(projectorGeo, materials.headlightEmissive);
-      led.position.set(0.18 - i * 0.13, 0.05, side * 0.02);
+      led.position.set(0.18 - i * 0.13, 0.055, side * 0.02);
       pod.add(led);
     }
 
     // Swept DRL light blade
     const drl = new THREE.Mesh(drlGeo, materials.drlEmissive);
-    drl.position.set(0.02, 0.095, side * 0.08);
+    drl.position.set(0.02, 0.085, side * 0.075);
     pod.add(drl);
 
     // Volumetric beam cone
     const cone = new THREE.Mesh(coneGeo, coneMat);
-    cone.position.set(0.32, 0.04, 0);
+    cone.position.set(0.32, 0.05, 0);
     pod.add(cone);
     headlightState.cones.push(cone);
 
     leadGroup.add(pod);
 
     // Real Three.js SpotLight casting illumination onto the viaduct track ahead
-    const spot = new THREE.SpotLight(0xf0f8ff, 35, 65, Math.PI * 0.16, 0.55, 1.4);
-    spot.position.set(15.2, 1.88, side * 0.78);
-    spot.target.position.set(36, 0.15, side * 0.3);
+    const spot = new THREE.SpotLight(0xf0f8ff, 38, 70, Math.PI * 0.16, 0.55, 1.4);
+    spot.position.set(hlX + 0.4, hlPos.y + 0.04, side * hlPos.z);
+    spot.target.position.set(38, 0.15, side * 0.35);
     leadGroup.add(spot);
     leadGroup.add(spot.target);
     headlightState.spots.push(spot);
