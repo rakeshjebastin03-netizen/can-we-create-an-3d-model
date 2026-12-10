@@ -46,6 +46,7 @@
         <span class="tele-label">LIGHTING</span>
         <span class="tele-val" id="lighting-readout">Golden Hour</span>
       </div>
+      <button id="btn-download-header" class="hud-btn download-btn" title="Download 3D Model (.glb)">&#8681; Download .GLB</button>
       <button id="toggle-hud" class="hud-btn icon-btn" title="Hide/Show UI (H)">UI</button>
     </div>
   </header>
@@ -85,6 +86,15 @@
         <button class="hud-btn toggle" id="btn-orbit">Auto Orbit</button>
         <button class="hud-btn toggle active" id="btn-bloom">HDR Bloom</button>
       </div>
+    </section>
+
+    <section class="panel-section">
+      <h2>Export 3D Model</h2>
+      <div class="btn-grid cols-2">
+        <button class="hud-btn download-btn" id="btn-export-glb">&#8681; Model (.GLB)</button>
+        <button class="hud-btn" id="btn-export-obj">&#8681; Mesh (.OBJ)</button>
+      </div>
+      <div class="export-status" id="export-status">Ready · PBR textures embedded in .GLB</div>
     </section>
 
     <section class="panel-section hints">
