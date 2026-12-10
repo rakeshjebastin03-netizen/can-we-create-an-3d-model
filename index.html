@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shinkansen X-700S — 3D Bullet Train Showcase</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <div id="loading-overlay">
+    <div class="loader-card">
+      <div class="loader-badge">SERIES X-700S</div>
+      <div class="loader-title">Generating PBR Textures &amp; 3D Geometry</div>
+      <div class="loader-bar"><div class="loader-fill" id="loader-fill"></div></div>
+      <div class="loader-sub" id="loader-status">Synthesizing surface maps...</div>
+    </div>
+  </div>
+
+  <header class="hud-header">
+    <div class="brand">
+      <div class="brand-mark">
+        <span class="stripe blue"></span>
+        <span class="stripe gold"></span>
+      </div>
+      <div>
+        <h1>SHINKANSEN <span>X-700S</span></h1>
+        <p class="subtitle">High-Speed Aerodynamic 3D Model · PBR Clearcoat &amp; HDR Lighting</p>
+      </div>
+    </div>
+    <div class="telemetry">
+      <div class="tele-item">
+        <span class="tele-label">CRUISE SPEED</span>
+        <span class="tele-val" id="speed-readout">320 <small>km/h</small></span>
+      </div>
+      <div class="tele-item">
+        <span class="tele-label">LIGHTING</span>
+        <span class="tele-val" id="lighting-readout">Golden Hour</span>
+      </div>
+      <button id="toggle-hud" class="hud-btn icon-btn" title="Hide/Show UI (H)">UI</button>
+    </div>
+  </header>
+
+  <aside class="hud-panel" id="hud-panel">
+    <section class="panel-section">
+      <h2>Camera Presets</h2>
+      <div class="btn-grid" id="camera-buttons">
+        <button class="hud-btn active" data-cam="hero">Hero ¾</button>
+        <button class="hud-btn" data-cam="nose">Nose Aero</button>
+        <button class="hud-btn" data-cam="side">Side Profile</button>
+        <button class="hud-btn" data-cam="roof">Pantograph</button>
+        <button class="hud-btn" data-cam="bogie">Bogie &amp; Rail</button>
+        <button class="hud-btn" data-cam="cockpit">Cockpit View</button>
+      </div>
+    </section>
+
+    <section class="panel-section">
+      <h2>Lighting &amp; Atmosphere</h2>
+      <div class="btn-grid cols-2" id="lighting-buttons">
+        <button class="hud-btn active" data-light="golden">Golden Hour</button>
+        <button class="hud-btn" data-light="daylight">Crisp Daylight</button>
+        <button class="hud-btn" data-light="twilight">Twilight Neon</button>
+        <button class="hud-btn" data-light="studio">Showroom Studio</button>
+      </div>
+    </section>
+
+    <section class="panel-section">
+      <h2>Motion &amp; Systems</h2>
+      <div class="control-row">
+        <label for="speed-slider">Track Speed</label>
+        <input type="range" id="speed-slider" min="0" max="360" step="10" value="320" />
+      </div>
+      <div class="toggle-grid">
+        <button class="hud-btn toggle active" id="btn-headlights">Headlights</button>
+        <button class="hud-btn toggle active" id="btn-cabin">Cabin Glow</button>
+        <button class="hud-btn toggle" id="btn-orbit">Auto Orbit</button>
+        <button class="hud-btn toggle active" id="btn-bloom">HDR Bloom</button>
+      </div>
+    </section>
+
+    <section class="panel-section hints">
+      <span>Drag: Orbit</span> · <span>Scroll: Zoom</span> · <span>Right-Drag: Pan</span> · <span>1-6: Views</span>
+    </section>
+  </aside>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
