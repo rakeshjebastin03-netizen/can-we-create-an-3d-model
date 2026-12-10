@@ -43,10 +43,10 @@ function sampleBaseCrossSection(s) {
 }
 
 /**
- * Evaluates the aerodynamic sculpted nose profile at t in [0, 1]
+ * Evaluates the smooth outer aerodynamic nose profile at t in [0, 1]
  * (t = 0 joins seamlessly to the main carbody; t = 1 is the duckbill nose tip).
  */
-function evaluateNoseSection(t, s) {
+function evaluateOuterNose(t, s) {
   const base = sampleBaseCrossSection(s);
 
   // Longitudinal width taper: stays fuller for duckbill wing, rounds smoothly at tip
@@ -81,6 +81,24 @@ function evaluateNoseSection(t, s) {
   return {
     z: base.z * wScale,
     y: mappedY + centerValley,
+  };
+}
+
+/**
+ * Evaluates the fuselage nose skin including a real recessed cockpit well
+ * underneath the flush outer glass canopy.
+ */
+function evaluateNoseSection(t, s) {
+  const outer = evaluateOuterNose(t, s);
+
+  // Smooth cockpit tub recess under the canopy (t in [0.17, 0.36], s > 0.69)
+  const tWell = THREE.MathUtils.smoothstep(t, 0.17, 0.21) * (1 - THREE.MathUtils.smoothstep(t, 0.32, 0.36));
+  const sWell = THREE.MathUtils.smoothstep(s, 0.68, 0.76);
+  const recess = 0.36 * tWell * sWell;
+
+  return {
+    z: outer.z * (1 - 0.08 * tWell * sWell),
+    y: outer.y - recess,
   };
 }
 
@@ -190,10 +208,10 @@ function buildCockpitCanopyGeometry() {
       const frac = 1 - Math.abs(ik - sSegs) / sSegs; // 0 at edge, 1 at center
       const s = THREE.MathUtils.lerp(localSMin, 1.0, frac);
 
-      const pt = evaluateNoseSection(t, s);
-      // Offset slightly outward by 12mm so flush glass sits cleanly over cockpit recess
-      const offset = 0.014;
-      const z = ik === sSegs ? 0 : side * (pt.z + offset * 0.65);
+      const pt = evaluateOuterNose(t, s);
+      // Flush canopy aligned tightly to outer aerodynamic mold line
+      const offset = 0.012;
+      const z = ik === sSegs ? 0 : side * (pt.z + offset * 0.5);
       const y = pt.y + offset;
 
       positions.push(x, y, z);
@@ -409,27 +427,27 @@ function addPassengerWindows(parent, xPositions, materials, cabinLightsOut) {
   const winW = 0.72;
   const winH = 0.44;
   const yCenter = 2.02;
-  const zSide = 1.662;
+  const zSkin = 1.675;
 
-  const frameGeo = new THREE.BoxGeometry(winW + 0.08, winH + 0.08, 0.05);
+  const frameGeo = new THREE.BoxGeometry(winW + 0.08, winH + 0.08, 0.042);
   const glassGeo = new THREE.PlaneGeometry(winW, winH);
   const interiorGeo = new THREE.PlaneGeometry(winW - 0.02, winH - 0.02);
 
   for (const x of xPositions) {
     for (const side of [-1, 1]) {
       const frame = new THREE.Mesh(frameGeo, materials.windowFrame);
-      frame.position.set(x, yCenter, side * (zSide - 0.015));
+      frame.position.set(x, yCenter, side * (zSkin - 0.002));
       frame.rotation.y = side === 1 ? 0 : Math.PI;
       parent.add(frame);
 
       const interior = new THREE.Mesh(interiorGeo, materials.cabinInterior);
-      interior.position.set(x, yCenter, side * (zSide + 0.008));
+      interior.position.set(x, yCenter, side * (zSkin + 0.021));
       interior.rotation.y = side === 1 ? 0 : Math.PI;
       parent.add(interior);
       cabinLightsOut.push(interior);
 
       const glass = new THREE.Mesh(glassGeo, materials.tintedGlass);
-      glass.position.set(x, yCenter, side * (zSide + 0.018));
+      glass.position.set(x, yCenter, side * (zSkin + 0.029));
       glass.rotation.y = side === 1 ? 0 : Math.PI;
       parent.add(glass);
     }
@@ -443,25 +461,25 @@ function addPassengerDoors(parent, xPositions, materials) {
   const doorW = 0.94;
   const doorH = 1.98;
   const yCenter = 1.72;
-  const zSide = 1.668;
+  const zSkin = 1.675;
 
-  const doorFrameGeo = new THREE.BoxGeometry(doorW, doorH, 0.03);
+  const doorFrameGeo = new THREE.BoxGeometry(doorW, doorH, 0.032);
   const doorGlassGeo = new THREE.PlaneGeometry(0.42, 0.52);
   const ledGeo = new THREE.BoxGeometry(0.12, 0.03, 0.02);
 
   for (const x of xPositions) {
     for (const side of [-1, 1]) {
       const doorPanel = new THREE.Mesh(doorFrameGeo, materials.doorPanel);
-      doorPanel.position.set(x, yCenter, side * (zSide - 0.008));
+      doorPanel.position.set(x, yCenter, side * (zSkin + 0.004));
       parent.add(doorPanel);
 
       const doorWin = new THREE.Mesh(doorGlassGeo, materials.tintedGlass);
-      doorWin.position.set(x, yCenter + 0.34, side * (zSide + 0.012));
+      doorWin.position.set(x, yCenter + 0.34, side * (zSkin + 0.023));
       doorWin.rotation.y = side === 1 ? 0 : Math.PI;
       parent.add(doorWin);
 
       const led = new THREE.Mesh(ledGeo, materials.doorLed);
-      led.position.set(x, yCenter + 0.82, side * (zSide + 0.012));
+      led.position.set(x, yCenter + 0.82, side * (zSkin + 0.024));
       parent.add(led);
     }
   }
